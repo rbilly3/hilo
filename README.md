@@ -54,7 +54,8 @@ git config core.hooksPath .githooks
 
 1. Add the item to `data.js` (append only).
 2. Find a solid silhouette at https://icon-sets.iconify.design (game-icons, uix-solid, mingcute `-fill`, mdi, fa6-solid, icon-park-solid or pinhead) and add `"category:Item name": "set:icon-name"` to `scripts/art-map.js`. Countries need nothing: their flag comes from the ISO code.
-3. Run `node scripts/build-art.js`, then open `emblems.html` to check it.
+3. For food, animals, landmarks and vehicles, also add the item's natural color under `color` in the same file (it's drawn in that color on a dark tile). Leave it out to get the white-on-category-color style.
+4. Run `node scripts/build-art.js`, then open `emblems.html` to check it.
 
 ## Credits
 

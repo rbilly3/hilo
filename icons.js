@@ -143,13 +143,16 @@
   };
 
   // White silhouette centered on the badge.
-  function iconLayer(ref, box) {
+  function iconLayer(refSpec, box, color) {
+    const [ref, scaleStr] = refSpec.split('@');
+    const scale = parseFloat(scaleStr) || 1;
     let vb, body;
     if (ref.startsWith('custom:')) { vb = [24, 24]; body = CUSTOM[ref.slice(7)]; }
     else { const ic = ART.icons[ref]; if (ic) { vb = [ic[0], ic[1]]; body = ic[2]; } }
     if (!body) return '';
-    const [x, y, w] = box;
-    return `<svg x="${x}" y="${y}" width="${w}" height="${w}" viewBox="0 0 ${vb[0]} ${vb[1]}" color="#fff" fill="#fff" style="color:#fff">${body}</svg>`;
+    const w = box[2] * scale, x = box[0] - (w - box[2]) / 2, y = box[1] - (w - box[2]) / 2;
+    const c = color || '#fff';
+    return `<svg x="${x}" y="${y}" width="${w}" height="${w}" viewBox="0 0 ${vb[0]} ${vb[1]}" color="${c}" fill="${c}" style="color:${c}">${body}</svg>`;
   }
 
   // Mountains: each one's own profile over its country's flag (base line y=96 on a 100 grid).
@@ -204,13 +207,19 @@
     const flagCode = item.code ? item.code.toLowerCase() : glyphCountry;
     const iconRef = ART.items[key];
 
-    let fill, top = '';
+    const tint = ART.color && ART.color[key];
+    let fill, top = '', rim = 'rgba(255,255,255,0.32)', rimW = 2;
     if (flagCode && ART.flags[flagCode]) {
       fill = flagLayer(flagCode, id);
       if (glyphCountry) {
         const glyph = cat.id === 'river' ? riverLayer(h) : peakLayer(peakShape);
         fill += `<rect y="22" width="100" height="78" fill="url(#${id}s)"/><g filter="url(#${id}d)">${glyph}</g>`;
       }
+    } else if (tint && iconRef) {
+      // Natural-color silhouette on a neutral tile; the rim carries the category color.
+      fill = `<rect width="100" height="100" fill="url(#${id}n)"/><circle cx="50" cy="44" r="46" fill="url(#${id}r)"/>`;
+      top = `<g filter="url(#${id}d)">${iconLayer(iconRef, [20, 20, 60], tint)}</g>`;
+      rim = cat.color; rimW = 3;
     } else {
       fill = `<rect width="100" height="100" fill="url(#${id}g)"/>${pattern((h >> 9) % 6, h >> 13)}`;
       const art = iconRef && iconLayer(iconRef, [21, 21, 58]);
@@ -227,6 +236,8 @@
     return `<svg class="emblem" viewBox="0 0 100 100"${s} aria-hidden="true">
       <defs>
         <linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>
+        <linearGradient id="${id}n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#262c52"/><stop offset="1" stop-color="#141831"/></linearGradient>
+        <radialGradient id="${id}r"><stop offset="0" stop-color="${cat.color}" stop-opacity="0.22"/><stop offset="1" stop-color="${cat.color}" stop-opacity="0"/></radialGradient>
         <linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(6,8,20,0)"/><stop offset="1" stop-color="rgba(6,8,20,0.72)"/></linearGradient>
         <filter id="${id}d" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2.5" stdDeviation="2.5" flood-color="#000" flood-opacity="0.3"/></filter>
         <clipPath id="${id}c">${shape}</clipPath>
@@ -235,7 +246,7 @@
         ${fill}
         <rect width="100" height="46" fill="rgba(255,255,255,0.08)"/>
       </g>
-      <g fill="none" stroke="rgba(255,255,255,0.32)" stroke-width="2">${shape}</g>
+      <g fill="none" stroke="${rim}" stroke-width="${rimW}" stroke-opacity="0.9">${shape}</g>
       ${top}
     </svg>`;
   }

@@ -41,7 +41,7 @@ async function fetchSet(prefix, names) {
   const bySet = {};
   for (const id of Object.values(MAP.icon)) {
     if (!id || id.startsWith('custom:')) continue;
-    const [p, n] = id.split(':');
+    const [p, n] = id.split('@')[0].split(':');
     (bySet[p] = bySet[p] || new Set()).add(n);
   }
 
@@ -68,7 +68,7 @@ async function fetchSet(prefix, names) {
     + '// Flags: flag-icons by Panayiotis Lipiridis (MIT). Silhouettes: game-icons.net (CC BY 3.0), UIX Icons (MIT),\n'
     + '// MingCute (Apache 2.0), Material Design Icons (Apache 2.0), Font Awesome (CC BY 4.0), IconPark (Apache 2.0),\n'
     + '// PinHead (CC0). Fetched via the Iconify API.\n';
-  const data = { flags, icons, items: MAP.icon, flagGlyph: MAP.flagGlyph };
+  const data = { flags, icons, items: MAP.icon, flagGlyph: MAP.flagGlyph, color: MAP.color || {} };
   fs.writeFileSync(path.join(ROOT, 'art.js'), banner + 'window.HILO_ART = ' + JSON.stringify(data) + ';\n');
   const kb = (fs.statSync(path.join(ROOT, 'art.js')).size / 1024).toFixed(0);
   console.log(`art.js: ${Object.keys(flags).length} flags, ${Object.keys(icons).length} icons, ${kb} KB`);
