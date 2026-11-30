@@ -353,7 +353,6 @@
     const st = statsData();
     $('screenResults').innerHTML = `
       <div class="results">
-        <div class="res-label">Puzzle #${today}</div>
         <div class="res-score"><span class="num" id="resNum">0</span><span class="of">/${TOTAL}</span></div>
         <div class="res-verdict">${verdict(score)}</div>
         <div class="grid">${gridHtml(mine)}</div>
