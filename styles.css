@@ -389,3 +389,16 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* ---------- dev mode (only with ?dev=1) ---------- */
+.dev-bar {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 45;
+  display: flex; align-items: center; gap: 6px; padding: 6px;
+  background: rgba(20, 24, 48, 0.92); border: 1px dashed #ffb547; border-radius: 14px;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-size: 13px;
+}
+.dev-tag { color: #ffb547; font-weight: 700; letter-spacing: 0.12em; font-size: 11px; padding: 0 6px; }
+.dev-bar button { border: 0; border-radius: 9px; padding: 8px 11px; background: rgba(255,255,255,0.08); cursor: pointer; font-weight: 600; white-space: nowrap; display: grid; place-items: center; }
+.dev-bar button:hover { background: rgba(255,255,255,0.16); }
+.dev-bar #devNew { background: #ffb547; color: #1a1205; }
+.dev-bar .ic { width: 14px; height: 14px; }

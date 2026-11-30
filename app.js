@@ -8,14 +8,27 @@
   const TOTAL = CFG.total;
   const $ = (id) => document.getElementById(id);
 
+  // ---------- dev mode ----------
+  // Visit ?dev=1 once to turn it on for this browser, ?dev=0 to turn it off. Players never see it.
+  // Dev games use random puzzle numbers and separate storage, so real progress, stats and streaks are untouched.
+  const params = new URLSearchParams(location.search);
+  try {
+    if (params.get('dev') === '1') localStorage.setItem('hilo:devmode', '1');
+    if (params.get('dev') === '0') localStorage.removeItem('hilo:devmode');
+  } catch (e) {}
+  let DEV = false;
+  try { DEV = localStorage.getItem('hilo:devmode') === '1'; } catch (e) {}
+  const devPuzzle = DEV ? parseInt(params.get('p'), 10) || null : null;
+  const PREFIX = devPuzzle ? 'hilo:dev:' : 'hilo:';
+
   // ---------- storage (all wrapped: private mode can throw) ----------
   const store = {
-    get(k, d) { try { const v = localStorage.getItem('hilo:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-    set(k, v) { try { localStorage.setItem('hilo:' + k, JSON.stringify(v)); } catch (e) {} },
+    get(k, d) { try { const v = localStorage.getItem(PREFIX + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(PREFIX + k, JSON.stringify(v)); } catch (e) {} },
   };
 
   // ---------- today's puzzle ----------
-  const today = P.puzzleNumber();
+  const today = devPuzzle || P.puzzleNumber();
   const puzzle = P.buildPuzzle(today, window.HILO_CATEGORIES);
   let state = store.get('state', null);
   if (!state || state.puzzle !== today) state = { puzzle: today, answers: [], current: null, done: false };
@@ -411,7 +424,7 @@
       const left = next - now;
       const el = $('countdown');
       if (!el) return clearInterval(cdTimer);
-      if (left <= 0 || P.puzzleNumber() !== today) {
+      if (left <= 0 || (!devPuzzle && P.puzzleNumber() !== today)) {
         el.innerHTML = '<a href="" class="new-link">Play the new puzzle →</a>';
         clearInterval(cdTimer);
         return;
@@ -505,10 +518,26 @@
     const cat = window.HILO_CATEGORIES.find((c) => c.id === catId);
     el.innerHTML = I.emblem({ n: name }, cat);
   });
-  $('puzzleNo').textContent = `Daily #${today}`;
+  $('puzzleNo').textContent = devPuzzle ? `Test #${today}` : `Daily #${today}`;
+  if (DEV) {
+    const bar = document.createElement('div');
+    bar.className = 'dev-bar';
+    bar.innerHTML = `<span class="dev-tag">DEV</span>
+      <button id="devNew">New test puzzle</button>
+      ${devPuzzle ? '<button id="devReal">Back to daily</button>' : ''}
+      <button id="devOff" aria-label="Turn off dev mode">${I.ui('x')}</button>`;
+    document.body.appendChild(bar);
+    const base = location.pathname;
+    $('devNew').onclick = () => {
+      try { localStorage.removeItem('hilo:dev:state'); } catch (e) {}
+      location.href = `${base}?p=${10000 + Math.floor(Math.random() * 90000)}`;
+    };
+    if (devPuzzle) $('devReal').onclick = () => { location.href = base; };
+    $('devOff').onclick = () => { location.href = `${base}?dev=0`; };
+  }
   renderSoundBtn();
   if (state.done) renderResults();
   else if (state.current) { show('screenGame'); buildProgress(); nextRound(); }
   else renderStart();
-  if (!store.get('seenHelp', false)) { store.set('seenHelp', true); if (!state.done) $('modalHelp').hidden = false; }
+  if (!devPuzzle && !store.get('seenHelp', false)) { store.set('seenHelp', true); if (!state.done) $('modalHelp').hidden = false; }
 })();

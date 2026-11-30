@@ -30,6 +30,16 @@ The puzzle number is the number of days since `CONFIG.launch`, using the player'
 a random generator that picks 5 of the 9 categories and builds a chain of 4 items in each one. Later categories in the day
 use closer pairs, so the puzzle gets harder as you go. Items that are too close to call fairly are never paired.
 
+## Dev mode (for testing)
+
+Open the site with `?dev=1` once, for example `https://rbilly3.github.io/hilo/?dev=1`. A DEV bar appears at the bottom:
+
+- **New test puzzle** loads a random puzzle you can replay as often as you like.
+- **Back to daily** returns to today's real puzzle.
+- **X** turns dev mode off (same as visiting `?dev=0`).
+
+Test games are stored separately, so your real progress, stats and streak are never touched. Players never see the bar.
+
 ## After cloning
 
 Turn on the no-emoji commit check:
