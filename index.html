@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0c16">
+  <title>Hilo · the daily higher or lower game</title>
+  <meta name="description" content="One daily puzzle. 15 guesses across 5 mixed categories. Higher or lower? Same puzzle for everyone.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%237c5cff'/%3E%3Cpath d='M32 10 48 30H16z' fill='%23fff'/%3E%3Cpath d='M32 54 16 34h32z' fill='%23ffffffaa'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <button class="icon-btn" id="btnHelp" aria-label="How to play">?</button>
+      <div class="brand">
+        <span class="logo">hi<span class="arrows"><i>▲</i><i>▼</i></span>lo</span>
+        <span class="puzzle-no" id="puzzleNo"></span>
+      </div>
+      <div class="top-right">
+        <button class="icon-btn" id="btnStats" aria-label="Your stats">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="6" width="4" height="15" rx="1"/><rect x="17" y="3" width="4" height="18" rx="1"/></svg>
+        </button>
+        <button class="icon-btn" id="btnSound" aria-label="Sound on or off"></button>
+      </div>
+    </header>
+
+    <main>
+      <!-- Start -->
+      <section class="screen" id="screenStart" hidden>
+        <div class="hero">
+          <div class="hero-cards" aria-hidden="true">
+            <div class="mini a"><span>🗼</span><b>Eiffel Tower</b><em>330 m</em></div>
+            <div class="mini b"><span>🗽</span><b>Statue of Liberty</b><em>?</em></div>
+          </div>
+          <h1>Higher or lower?</h1>
+          <p class="lede">15 guesses. 5 mixed categories.<br>10 seconds each. Same puzzle for everyone today.</p>
+          <div class="challenge-banner" id="challengeBanner" hidden></div>
+          <button class="btn primary big" id="btnPlay">Play</button>
+          <p class="fine" id="startNote"></p>
+        </div>
+      </section>
+
+      <!-- Game -->
+      <section class="screen" id="screenGame" hidden>
+        <div class="hud">
+          <div class="progress" id="progress"></div>
+          <div class="hud-row">
+            <span class="cat-chip" id="catChip"></span>
+            <span class="hud-right">
+              <span class="combo" id="combo"></span>
+              <span class="score" id="scoreLabel">0</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="arena" id="arena">
+          <article class="card known" id="cardA">
+            <div class="emoji" id="aEmoji"></div>
+            <div class="name" id="aName"></div>
+            <div class="value" id="aValue"></div>
+            <div class="sub" id="aSub"></div>
+          </article>
+
+          <div class="vs" id="vs">VS</div>
+
+          <article class="card unknown" id="cardB">
+            <div class="emoji" id="bEmoji"></div>
+            <div class="name" id="bName"></div>
+            <div class="prompt" id="bPrompt"></div>
+            <div class="choices" id="choices">
+              <button class="choice hi" id="btnHi"><span class="arr">▲</span><span id="hiLabel">Higher</span></button>
+              <button class="choice lo" id="btnLo"><span class="arr">▼</span><span id="loLabel">Lower</span></button>
+            </div>
+            <div class="reveal" id="bReveal" hidden>
+              <div class="value" id="bValue"></div>
+              <div class="sub" id="bSub"></div>
+            </div>
+            <div class="timer" id="timer"><i id="timerBar"></i></div>
+          </article>
+        </div>
+        <p class="keys-hint">Keyboard: ↑ higher · ↓ lower</p>
+      </section>
+
+      <!-- Results -->
+      <section class="screen" id="screenResults" hidden></section>
+    </main>
+  </div>
+
+  <!-- Category intro -->
+  <div class="leg-overlay" id="legOverlay" hidden>
+    <div class="leg-inner">
+      <div class="leg-count" id="legCount"></div>
+      <div class="leg-icon" id="legIcon"></div>
+      <div class="leg-name" id="legName"></div>
+    </div>
+  </div>
+
+  <!-- How to play -->
+  <div class="modal" id="modalHelp" hidden>
+    <div class="sheet" role="dialog" aria-labelledby="helpTitle">
+      <button class="close" data-close aria-label="Close">✕</button>
+      <h2 id="helpTitle">How to play</h2>
+      <ul class="howto">
+        <li><span>👀</span><div>You see one thing with its number. Guess if the next one is <b>higher</b> or <b>lower</b>.</div></li>
+        <li><span>🔀</span><div>Every day mixes <b>5 categories</b>, 3 guesses each. Everyone gets the same set.</div></li>
+        <li><span>⏱️</span><div><b>10 seconds</b> per guess. Run out and it counts as a miss, so no looking it up.</div></li>
+        <li><span>🔥</span><div>Chain correct guesses to build a <b>streak</b>. The sound climbs as you go.</div></li>
+        <li><span>⚔️</span><div>Share your grid, or send a <b>challenge link</b> so a friend can play the same puzzle and compare round by round.</div></li>
+      </ul>
+      <button class="btn primary wide" data-close>Got it</button>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="modal" id="modalStats" hidden>
+    <div class="sheet" role="dialog" aria-labelledby="statsTitle">
+      <button class="close" data-close aria-label="Close">✕</button>
+      <h2 id="statsTitle">Your stats</h2>
+      <div id="statsBody"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="data.js"></script>
+  <script src="puzzle.js"></script>
+  <script src="sound.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

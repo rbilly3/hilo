@@ -1,0 +1,122 @@
+// Daily puzzle generation and value formatting. No DOM here, so it can be tested in Node.
+(function (root) {
+  'use strict';
+
+  const CONFIG = {
+    name: 'Hilo',
+    launch: [2026, 10, 29], // Year, month (0-based: 10 = November), day. Puzzle #1 is this date.
+    legs: 5,                // categories per day
+    steps: 3,               // guesses per category
+    roundMs: 10000,         // time per guess
+  };
+  CONFIG.total = CONFIG.legs * CONFIG.steps;
+
+  // Puzzle number for a date, using the player's local calendar day (like most daily games).
+  function puzzleNumber(date) {
+    const d = date || new Date();
+    const day = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+    const n = Math.floor((day - Date.UTC(...CONFIG.launch)) / 864e5) + 1;
+    return Math.max(1, n);
+  }
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function shuffle(arr, rng) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function dist(cat, a, b) {
+    return cat.scale === 'abs' ? Math.abs(a.v - b.v) : Math.abs(Math.log(a.v / b.v));
+  }
+
+  function farEnough(cat, a, b) {
+    if (cat.scale === 'abs') return Math.abs(a.v - b.v) >= cat.minGap;
+    return Math.max(a.v, b.v) / Math.min(a.v, b.v) >= 1 + cat.minGap;
+  }
+
+  // Later categories in the day pick closer (harder) pairs.
+  const CLOSENESS = [1, 0.75, 0.6, 0.5, 0.45];
+
+  function pickChain(cat, rng, legIdx) {
+    const pool = shuffle(cat.items.slice(), rng);
+    const chain = [pool.shift()];
+    const frac = CLOSENESS[legIdx] ?? 0.45;
+    while (chain.length < CONFIG.steps + 1) {
+      const last = chain[chain.length - 1];
+      const cands = pool.filter((it) => farEnough(cat, last, it));
+      if (!cands.length) throw new Error(`Not enough items in ${cat.id}`);
+      cands.sort((x, y) => dist(cat, last, x) - dist(cat, last, y));
+      const n = Math.max(1, Math.ceil(cands.length * frac));
+      const pick = cands[Math.floor(rng() * n)];
+      pool.splice(pool.indexOf(pick), 1);
+      chain.push(pick);
+    }
+    return chain;
+  }
+
+  function buildPuzzle(n, categories) {
+    const cats = categories.map((c) => ({ ...c, items: c.items.map(([e, name, v]) => ({ e, n: name, v })) }));
+    const rng = mulberry32(n * 7919 + 104729);
+    const chosen = shuffle(cats.slice(), rng).slice(0, CONFIG.legs);
+    const legs = chosen.map((cat, i) => ({ cat, chain: pickChain(cat, rng, i) }));
+    const rounds = [];
+    legs.forEach((leg, li) => {
+      for (let s = 0; s < CONFIG.steps; s++) {
+        rounds.push({ leg: li, step: s, cat: leg.cat, a: leg.chain[s], b: leg.chain[s + 1] });
+      }
+    });
+    return { n, legs, rounds };
+  }
+
+  // ---------- formatting ----------
+  const nf = (v, d) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const smart = (v) => { const a = Math.abs(v); return nf(v, a < 1 ? 2 : a < 10 ? 1 : 0); };
+
+  function formatValue(cat, v) {
+    switch (cat.unit) {
+      case 'people':
+        if (v >= 1e9) return nf(v / 1e9, 2) + ' billion';
+        if (v >= 1e6) return nf(v / 1e6, v < 1e7 ? 1 : 0) + ' million';
+        return nf(Math.round(v), 0);
+      case 'year': {
+        const y = Math.round(v);
+        return y < 0 ? `${-y} BC` : y < 1000 ? `AD ${y}` : String(y);
+      }
+      case 'kcal': return nf(Math.round(v), 0) + ' cal';
+      case 'kg': return v < 1 ? nf(v * 1000, 0) + ' g' : nf(v, v < 10 ? 1 : 0) + ' kg';
+      case 'm': return nf(v, v < 10 ? 1 : 0) + ' m';
+      case 'km': return nf(v, 0) + ' km';
+      case 'km2': return nf(v, v < 10 ? 2 : 0) + ' km²';
+      case 'kmh': return smart(v) + ' km/h';
+      default: return smart(v);
+    }
+  }
+
+  function formatSub(cat, v, nowYear) {
+    switch (cat.unit) {
+      case 'm': return nf(v * 3.28084, 0) + ' ft';
+      case 'km': return nf(v * 0.621371, 0) + ' mi';
+      case 'km2': return nf(v * 0.386102, v < 10 ? 2 : 0) + ' sq mi';
+      case 'kmh': return smart(v * 0.621371) + ' mph';
+      case 'kg': return v < 1 ? nf(v * 35.274, 2) + ' oz' : nf(v * 2.20462, v < 10 ? 1 : 0) + ' lb';
+      case 'year': {
+        const ago = (nowYear || new Date().getFullYear()) - Math.round(v);
+        return ago <= 0 ? 'this year' : `${nf(ago, 0)} year${ago === 1 ? '' : 's'} ago`;
+      }
+      default: return '';
+    }
+  }
+
+  root.HiloPuzzle = { CONFIG, puzzleNumber, buildPuzzle, formatValue, formatSub, farEnough };
+})(typeof window !== 'undefined' ? window : globalThis);
