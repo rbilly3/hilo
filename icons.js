@@ -27,6 +27,7 @@
     trophy: { d: '<path d="M8 21h8M12 16.5V21M7 3.5h10V9a5 5 0 0 1-10 0z"/><path d="M17 5h3v1.8a3.3 3.3 0 0 1-3.3 3.3M7 5H4v1.8a3.3 3.3 0 0 0 3.3 3.3"/>' },
     check: { d: '<path d="m5 12.5 4.5 4.5L19 7.5"/>' },
     x: { d: '<path d="M6 6l12 12M18 6 6 18"/>' },
+    exit: { d: '<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="m9.5 16-4-4 4-4M5.5 12H15"/>' },
     stats: { fill: true, d: '<rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="6" width="4" height="15" rx="1"/><rect x="17" y="3" width="4" height="18" rx="1"/>' },
   };
 

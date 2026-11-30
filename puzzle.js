@@ -9,6 +9,7 @@
     steps: 3,               // guesses per category
     roundMs: 10000,         // time per guess
     dataVersion: 2,         // bump only if data.js is restructured; resets that day's progress
+    bandsFrom: 2,           // puzzles from #2 on keep every pair within a fair difficulty range
   };
   CONFIG.total = CONFIG.legs * CONFIG.steps;
 
@@ -46,10 +47,52 @@
     return Math.max(a.v, b.v) / Math.min(a.v, b.v) >= 1 + cat.minGap;
   }
 
-  // Later categories in the day pick closer (harder) pairs.
-  const CLOSENESS = [1, 0.75, 0.6, 0.5, 0.45];
+  // How far apart each pair should be, by position in the day (later = closer = harder).
+  // Ratio for sizes, weights and speeds; years apart for dates; degrees C apart for temperatures.
+  // The category's own minGap still applies as the floor, so a pair is never a coin flip.
+  const BANDS = {
+    ratio: [[1.3, 4.5], [1.25, 2.6], [1.2, 2.3], [1.15, 2.0], [1.12, 1.8]],
+    year: [[15, 150], [10, 110], [8, 80], [6, 60], [4, 45]],
+    c: [[25, 300], [20, 250], [15, 200], [15, 150], [12, 120]],
+  };
+  const bandFor = (cat, leg) => (cat.scale === 'abs' ? (BANDS[cat.unit] || BANDS.year) : BANDS.ratio)[Math.min(leg, 4)];
+  function inBand(cat, band, a, b) {
+    if (!farEnough(cat, a, b)) return false;
+    const g = cat.scale === 'abs' ? Math.abs(a.v - b.v) : Math.max(a.v, b.v) / Math.min(a.v, b.v);
+    return g >= band[0] && g <= band[1];
+  }
 
-  function pickChain(cat, rng, legIdx) {
+  function pickChain(cat, rng, legIdx, n) {
+    if (n < CONFIG.bandsFrom) return pickChainV1(cat, rng, legIdx);
+    const band = bandFor(cat, legIdx);
+    const pool = shuffle(cat.items.slice(), rng);
+    const hasNext = (it, rest) => rest.some((o) => o !== it && inBand(cat, band, it, o));
+    // Start from an item that has at least one fair partner (outliers like the speed of light rarely do).
+    const startIdx = Math.max(0, pool.findIndex((it) => hasNext(it, pool)));
+    const chain = pool.splice(startIdx, 1);
+    while (chain.length < CONFIG.steps + 1) {
+      const last = chain[chain.length - 1];
+      let cands = pool.filter((it) => inBand(cat, band, last, it));
+      const needMore = chain.length < CONFIG.steps;
+      if (needMore) {
+        const ahead = cands.filter((it) => hasNext(it, pool));
+        if (ahead.length) cands = ahead;
+      }
+      if (!cands.length) {
+        // Nothing in range: take the closest fair pair instead.
+        cands = pool.filter((it) => farEnough(cat, last, it)).sort((x, y) => dist(cat, last, x) - dist(cat, last, y)).slice(0, 1);
+      }
+      if (!cands.length) throw new Error(`Not enough items in ${cat.id}`);
+      const pick = cands[Math.floor(rng() * cands.length)];
+      pool.splice(pool.indexOf(pick), 1);
+      chain.push(pick);
+    }
+    return chain;
+  }
+
+  // Puzzle #1 used this original picker; kept so it never changes.
+  const CLOSENESS = [1, 0.75, 0.6, 0.5, 0.45];
+  function pickChainV1(cat, rng, legIdx) {
     const pool = shuffle(cat.items.slice(), rng);
     const chain = [pool.shift()];
     const frac = CLOSENESS[legIdx] ?? 0.45;
@@ -58,8 +101,8 @@
       const cands = pool.filter((it) => farEnough(cat, last, it));
       if (!cands.length) throw new Error(`Not enough items in ${cat.id}`);
       cands.sort((x, y) => dist(cat, last, x) - dist(cat, last, y));
-      const n = Math.max(1, Math.ceil(cands.length * frac));
-      const pick = cands[Math.floor(rng() * n)];
+      const k = Math.max(1, Math.ceil(cands.length * frac));
+      const pick = cands[Math.floor(rng() * k)];
       pool.splice(pool.indexOf(pick), 1);
       chain.push(pick);
     }
@@ -78,7 +121,7 @@
     const cats = categories.map((c) => ({ ...c, items: c.items.map(toItem).map(withLabel(c)) }));
     const rng = mulberry32(n * 7919 + 104729);
     const chosen = shuffle(cats.slice(), rng).slice(0, CONFIG.legs);
-    const legs = chosen.map((cat, i) => ({ cat, chain: pickChain(cat, rng, i) }));
+    const legs = chosen.map((cat, i) => ({ cat, chain: pickChain(cat, rng, i, n) }));
     const rounds = [];
     legs.forEach((leg, li) => {
       for (let s = 0; s < CONFIG.steps; s++) {

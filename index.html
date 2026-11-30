@@ -15,7 +15,10 @@
 <body>
   <div class="app">
     <header class="top">
-      <button class="icon-btn" id="btnHelp" aria-label="How to play">?</button>
+      <div class="top-left">
+        <button class="icon-btn" id="btnHelp" aria-label="How to play">?</button>
+        <button class="icon-btn" id="btnExit" aria-label="Leave this game" data-icon="exit" hidden></button>
+      </div>
       <div class="brand">
         <span class="logo">hi<span class="arrows"><i>▲</i><i>▼</i></span>lo</span>
         <span class="puzzle-no" id="puzzleNo"></span>
@@ -120,6 +123,18 @@
       <button class="close" data-close aria-label="Close" data-icon="x"></button>
       <h2 id="statsTitle">Your stats</h2>
       <div id="statsBody"></div>
+    </div>
+  </div>
+
+  <!-- Forfeit -->
+  <div class="modal" id="modalForfeit" hidden>
+    <div class="sheet" role="dialog" aria-labelledby="forfeitTitle">
+      <h2 id="forfeitTitle">Forfeit today's puzzle?</h2>
+      <p class="sheet-text" id="forfeitText"></p>
+      <div class="sheet-actions">
+        <button class="btn primary wide" data-close>Keep playing</button>
+        <button class="btn danger wide" id="btnForfeit">Forfeit</button>
+      </div>
     </div>
   </div>
 

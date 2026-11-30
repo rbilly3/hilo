@@ -64,6 +64,9 @@
   // ---------- screens ----------
   function show(id) {
     ['screenStart', 'screenGame', 'screenResults'].forEach((s) => { $(s).hidden = s !== id; });
+    // Mid-game, the help button becomes the exit button (exiting forfeits, so it can't pause or restart).
+    $('btnExit').hidden = id !== 'screenGame';
+    $('btnHelp').hidden = id === 'screenGame';
   }
   const setTheme = (color) => document.documentElement.style.setProperty('--c', color);
 
@@ -128,6 +131,7 @@
   }
 
   function nextRound() {
+    if (state.done) return;
     const i = state.answers.length;
     if (i >= TOTAL) return finish();
     const r = puzzle.rounds[i];
@@ -186,6 +190,7 @@
   }
 
   function beginRound(i) {
+    if (state.done) return;
     deadline = Date.now() + CFG.roundMs;
     state.current = { idx: i, deadline };
     save();
@@ -278,6 +283,7 @@
   }
 
   function advance() {
+    if (state.done) return;
     const arena = $('arena');
     arena.classList.add('leaving');
     setTimeout(() => {
@@ -301,8 +307,24 @@
     renderResults();
   }
 
+  // Ends today's game now: every guess left counts as a miss.
+  function forfeit() {
+    if (state.done) return;
+    locked = true;
+    cancelAnimationFrame(raf);
+    $('legOverlay').hidden = true;
+    while (state.answers.length < TOTAL) state.answers.push({ ok: false, ms: 0, t: 2 });
+    state.current = null;
+    state.forfeit = true;
+    save();
+    closeModals();
+    S.wrong();
+    finish();
+  }
+
   // ---------- results ----------
   function verdict(score) {
+    if (state.forfeit) return 'Forfeited.';
     if (score === TOTAL) return 'Flawless.';
     if (score >= 13) return 'Razor sharp.';
     if (score >= 11) return 'Strong instincts.';
@@ -387,7 +409,7 @@
 
   function shareText() {
     const ans = state.answers;
-    const lines = [`${CFG.name} #${today} · ${scoreOf(ans)}/${TOTAL}`];
+    const lines = [`${CFG.name} #${today} · ${scoreOf(ans)}/${TOTAL}${state.forfeit ? ' (forfeited)' : ''}`];
     puzzle.legs.forEach((leg, li) => {
       lines.push([0, 1, 2].map((s) => (ans[li * CFG.steps + s].ok ? SQ_OK : SQ_BAD)).join('') + ' ' + leg.cat.short);
     });
@@ -496,12 +518,19 @@
   $('btnHelp').onclick = () => openModal('modalHelp');
   $('btnStats').onclick = () => openModal('modalStats');
   $('btnPlay').onclick = startGame;
+  $('btnExit').onclick = () => {
+    S.tap();
+    const left = TOTAL - state.answers.length;
+    $('forfeitText').textContent = `Your ${left} remaining guess${left === 1 ? '' : 'es'} will count as misses and today's puzzle locks until tomorrow. The timer keeps running while you decide.`;
+    $('modalForfeit').hidden = false;
+  };
+  $('btnForfeit').onclick = forfeit;
   $('btnHi').onclick = () => resolve('hi');
   $('btnLo').onclick = () => resolve('lo');
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') return closeModals();
-    if (!$('modalHelp').hidden || !$('modalStats').hidden) return;
+    if ([...document.querySelectorAll('.modal')].some((m) => !m.hidden)) return;
     if (!$('screenGame').hidden) {
       if (['ArrowUp', 'w', 'k'].includes(e.key)) { e.preventDefault(); flash('btnHi'); resolve('hi'); }
       if (['ArrowDown', 's', 'j'].includes(e.key)) { e.preventDefault(); flash('btnLo'); resolve('lo'); }
