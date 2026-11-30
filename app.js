@@ -350,9 +350,9 @@
         </div>
         ${vsHtml}
         <div class="res-actions">
-          <button class="btn primary" id="btnShare">Share result</button>
-          <button class="btn" id="btnChallenge">⚔️ Challenge a friend</button>
+          <button class="btn primary big" id="btnShare">Share result</button>
         </div>
+        <p class="fine">Friends who open your link see your score to beat, then a head-to-head when they finish.</p>
         <div class="next">Next puzzle in <b id="countdown">--:--:--</b></div>
         <details class="panel review"><summary>Review today's answers</summary>${review}</details>
       </div>`;
@@ -364,11 +364,6 @@
     tick();
 
     $('btnShare').onclick = () => share(shareText(), 'Result copied. Paste it anywhere.');
-    $('btnChallenge').onclick = () => {
-      const base = baseUrl();
-      if (!base) { toast('Challenge links work once the game is hosted online.'); return; }
-      share(`I got ${score}/${TOTAL} on ${CFG.name} #${today}. Think you can beat me?\n${base}?vs=${encodeChallenge()}`, 'Challenge link copied. Send it to a friend.');
-    };
     startCountdown();
   }
 
@@ -380,7 +375,7 @@
     });
     lines.push(`🔥 ${bestRunOf(ans)} · ⏱ ${secs(timeOf(ans))}s`);
     const base = baseUrl();
-    if (base) lines.push(base);
+    if (base) lines.push(`Beat my score: ${base}?vs=${encodeChallenge()}`);
     return lines.join('\n');
   }
 
