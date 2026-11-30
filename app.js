@@ -148,12 +148,12 @@
     setTheme(r.cat.color);
     $('catChip').innerHTML = `${I.category(r.cat.icon)}<span>${r.cat.name}</span>`;
     $('aArt').innerHTML = I.emblem(r.a, r.cat);
-    $('aName').textContent = r.a.n;
+    $('aName').textContent = r.a.label;
     $('aValue').textContent = P.formatValue(r.cat, r.a.v);
     $('aSub').textContent = P.formatSub(r.cat, r.a.v);
     $('bArt').innerHTML = I.emblem(r.b, r.cat);
-    $('bName').textContent = r.b.n;
-    $('bPrompt').textContent = `${r.cat.prompt.replace('?', '')} than ${r.a.n}?`;
+    $('bName').textContent = r.b.label;
+    $('bPrompt').textContent = `${r.cat.prompt.replace('?', '')} than ${r.a.label}?`;
     $('hiLabel').textContent = r.cat.hi;
     $('loLabel').textContent = r.cat.lo;
     $('choices').hidden = false;
@@ -334,7 +334,7 @@
       const rows = puzzle.rounds.map((r, i) => `
         <div class="h2h-row">
           <i class="sq sm ${mine[i] ? 'ok' : 'bad'}"></i>
-          <span class="h2h-item">${r.b.n}</span>
+          <span class="h2h-item">${r.b.label}</span>
           <i class="sq sm ${challenge.res[i] ? 'ok' : 'bad'}"></i>
         </div>`).join('');
       vsHtml = `
@@ -348,7 +348,7 @@
     const review = puzzle.rounds.map((r, i) => `
       <div class="rv-row ${ans[i].ok ? 'ok' : 'bad'}">
         <span class="rv-mark">${I.ui(ans[i].ok ? 'check' : ans[i].t ? 'clock' : 'x')}</span>
-        <span class="rv-art">${I.emblem(r.b, r.cat, 34)}</span><span class="rv-text"><b>${r.b.n}</b> ${P.formatValue(r.cat, r.b.v)}<small>vs ${r.a.n} · ${P.formatValue(r.cat, r.a.v)}</small></span>
+        <span class="rv-art">${I.emblem(r.b, r.cat, 34)}</span><span class="rv-text"><b>${r.b.label}</b> ${P.formatValue(r.cat, r.b.v)}<small>vs ${r.a.label} · ${P.formatValue(r.cat, r.a.v)}</small></span>
       </div>`).join('');
 
     const st = statsData();

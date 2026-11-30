@@ -70,7 +70,12 @@
     const toItem = (it) => (typeof it[1] === 'number'
       ? { n: it[0], v: it[1], mono: it[2] || null }
       : { code: it[0], n: it[1], v: it[2], mono: it[3] || null });
-    const cats = categories.map((c) => ({ ...c, items: c.items.map(toItem) }));
+    // Display name: "Nile" shows as "Nile River". Names that already say it (Yellow River, Rio Grande) stay as they are.
+    const withLabel = (c) => (it) => {
+      const has = c.labelSuffix && new RegExp(`\\b${c.labelSuffix}\\b|^Rio `, 'i').test(it.n);
+      return { ...it, label: c.labelSuffix && !has ? `${it.n} ${c.labelSuffix}` : it.n };
+    };
+    const cats = categories.map((c) => ({ ...c, items: c.items.map(toItem).map(withLabel(c)) }));
     const rng = mulberry32(n * 7919 + 104729);
     const chosen = shuffle(cats.slice(), rng).slice(0, CONFIG.legs);
     const legs = chosen.map((cat, i) => ({ cat, chain: pickChain(cat, rng, i) }));

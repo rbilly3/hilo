@@ -13,6 +13,7 @@
 // Items are [name, value] or, in country categories, [ISO code, name, value].
 // An optional last string overrides the generated monogram, e.g. ['K2', 8611, 'K2'].
 // icon: a key into HiloIcons.category. short: the label used in the share text.
+// labelSuffix: added to names on screen ("Nile" shows as "Nile River") unless the name already has it.
 // scale: 'log' compares by ratio, 'abs' compares by difference.
 // minGap: the smallest allowed gap between two compared items. For 'log' it's a ratio
 // (0.1 = at least 10% apart), for 'abs' it's an absolute difference. Looser data
@@ -151,7 +152,7 @@ window.HILO_CATEGORIES = [
     ],
   },
   {
-    id: "river", name: "River length", icon: "river", short: "RIVER", color: "#3ec7ff",
+    id: "river", name: "River length", icon: "river", short: "RIVER", color: "#3ec7ff", labelSuffix: "River",
     prompt: "Longer or shorter?", hi: "Longer", lo: "Shorter",
     unit: "km", scale: "log", minGap: 0.12,
     items: [
