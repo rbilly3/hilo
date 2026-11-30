@@ -3,6 +3,7 @@
 
   const P = window.HiloPuzzle;
   const S = window.HiloSound;
+  const I = window.HiloIcons;
   const CFG = P.CONFIG;
   const TOTAL = CFG.total;
   const $ = (id) => document.getElementById(id);
@@ -60,11 +61,11 @@
     if (challenge) {
       banner.hidden = false;
       banner.innerHTML = challenge.n === today
-        ? `⚔️ A friend scored <b>${challenge.score}/${TOTAL}</b> in ${secs(challenge.ms)}s. Can you beat it?`
+        ? `${I.ui('target')} A friend scored <b>${challenge.score}/${TOTAL}</b> in ${secs(challenge.ms)}s. Can you beat it?`
         : `That challenge was for puzzle #${challenge.n}. Today's puzzle is #${today}.`;
     }
     const st = statsData();
-    $('startNote').textContent = st.streak > 0 ? `🔥 ${st.streak}-day streak. Keep it going.` : 'New puzzle every day at midnight.';
+    $('startNote').innerHTML = st.streak > 0 ? `${I.ui('flame')} ${st.streak}-day streak. Keep it going.` : 'New puzzle every day at midnight.';
   }
 
   // ---------- game ----------
@@ -100,7 +101,7 @@
     $('scoreLabel').textContent = `${scoreOf(state.answers)}/${TOTAL}`;
     const run = runOf(state.answers);
     const combo = $('combo');
-    combo.textContent = run >= 2 ? `🔥 ${run}` : '';
+    combo.innerHTML = run >= 2 ? `${I.ui('flame')}${run}` : '';
     combo.classList.toggle('hot', run >= 5);
   }
 
@@ -131,12 +132,12 @@
 
   function renderRound(r) {
     setTheme(r.cat.color);
-    $('catChip').textContent = `${r.cat.icon}  ${r.cat.name}`;
-    $('aEmoji').textContent = r.a.e;
+    $('catChip').innerHTML = `${I.category(r.cat.icon)}<span>${r.cat.name}</span>`;
+    $('aArt').innerHTML = I.emblem(r.a, r.cat);
     $('aName').textContent = r.a.n;
     $('aValue').textContent = P.formatValue(r.cat, r.a.v);
     $('aSub').textContent = P.formatSub(r.cat, r.a.v);
-    $('bEmoji').textContent = r.b.e;
+    $('bArt').innerHTML = I.emblem(r.b, r.cat);
     $('bName').textContent = r.b.n;
     $('bPrompt').textContent = `${r.cat.prompt.replace('?', '')} than ${r.a.n}?`;
     $('hiLabel').textContent = r.cat.hi;
@@ -155,7 +156,7 @@
   function showLeg(r, cb) {
     const o = $('legOverlay');
     $('legCount').textContent = `Category ${r.leg + 1} of ${CFG.legs}`;
-    $('legIcon').textContent = r.cat.icon;
+    $('legIcon').innerHTML = I.category(r.cat.icon);
     $('legName').textContent = r.cat.name;
     o.hidden = false;
     o.classList.remove('out');
@@ -219,12 +220,12 @@
     card.classList.add(ok ? 'good' : 'wrong');
     const vs = $('vs');
     vs.className = 'vs ' + (ok ? 'ok' : 'bad');
-    vs.textContent = ok ? '✓' : timedOut ? '⏱' : '✕';
+    vs.innerHTML = I.ui(ok ? 'check' : timedOut ? 'clock' : 'x');
     updateProgress();
     if (ok) {
       const run = runOf(state.answers);
       S.correct(run);
-      popText(card, run >= 3 ? `+1 · 🔥${run}` : '+1');
+      popText(card, run >= 3 ? `+1 · streak ${run}` : '+1');
       if (navigator.vibrate) navigator.vibrate(12);
     } else {
       timedOut ? S.timeout() : S.wrong();
@@ -302,7 +303,7 @@
         const ok = results[li * CFG.steps + s];
         return `<i class="sq ${ok ? 'ok' : 'bad'}" style="animation-delay:${(li * 3 + s) * 45}ms"></i>`;
       }).join('');
-      return `<div class="grid-row"><span class="grid-icon" title="${leg.cat.name}">${leg.cat.icon}</span>${sq}</div>`;
+      return `<div class="grid-row"><span class="grid-icon" title="${leg.cat.name}">${I.category(leg.cat.icon)}</span>${sq}</div>`;
     }).join('');
   }
 
@@ -319,12 +320,12 @@
       const rows = puzzle.rounds.map((r, i) => `
         <div class="h2h-row">
           <i class="sq sm ${mine[i] ? 'ok' : 'bad'}"></i>
-          <span class="h2h-item">${r.b.e} ${r.b.n}</span>
+          <span class="h2h-item">${r.b.n}</span>
           <i class="sq sm ${challenge.res[i] ? 'ok' : 'bad'}"></i>
         </div>`).join('');
       vsHtml = `
         <div class="panel h2h">
-          <div class="h2h-head ${tie ? '' : win ? 'win' : 'lose'}">${tie ? 'Dead heat 🤝' : win ? 'You beat your friend 🏆' : 'Your friend wins this one'}</div>
+          <div class="h2h-head ${tie ? '' : win ? 'win' : 'lose'}">${tie ? 'Dead heat' : win ? `${I.ui('trophy')} You beat your friend` : 'Your friend wins this one'}</div>
           <div class="h2h-scores"><div><b>${score}</b><span>You · ${secs(ms)}s</span></div><em>vs</em><div><b>${challenge.score}</b><span>Friend · ${secs(challenge.ms)}s</span></div></div>
           <details><summary>Round by round</summary><div class="h2h-cols"><span>You</span><span></span><span>Friend</span></div>${rows}</details>
         </div>`;
@@ -332,8 +333,8 @@
 
     const review = puzzle.rounds.map((r, i) => `
       <div class="rv-row ${ans[i].ok ? 'ok' : 'bad'}">
-        <span class="rv-mark">${ans[i].ok ? '✓' : ans[i].t ? '⏱' : '✕'}</span>
-        <span class="rv-text"><b>${r.b.e} ${r.b.n}</b> ${P.formatValue(r.cat, r.b.v)}<small>vs ${r.a.n} · ${P.formatValue(r.cat, r.a.v)}</small></span>
+        <span class="rv-mark">${I.ui(ans[i].ok ? 'check' : ans[i].t ? 'clock' : 'x')}</span>
+        <span class="rv-art">${I.emblem(r.b, r.cat, 34)}</span><span class="rv-text"><b>${r.b.n}</b> ${P.formatValue(r.cat, r.b.v)}<small>vs ${r.a.n} · ${P.formatValue(r.cat, r.a.v)}</small></span>
       </div>`).join('');
 
     const st = statsData();
@@ -344,7 +345,7 @@
         <div class="res-verdict">${verdict(score)}</div>
         <div class="grid">${gridHtml(mine)}</div>
         <div class="res-stats">
-          <div><b>🔥 ${best}</b><span>best run</span></div>
+          <div><b>${I.ui('flame')} ${best}</b><span>best run</span></div>
           <div><b>${secs(ms)}s</b><span>total time</span></div>
           <div><b>${st.streak}</b><span>day streak</span></div>
         </div>
@@ -367,13 +368,17 @@
     startCountdown();
   }
 
+  // The one exception to the no-emoji rule: colored squares in the copied share text.
+  // Written as escapes so no emoji character appears in the source.
+  const SQ_OK = '\u{1F7E9}', SQ_BAD = '\u{1F7E5}';
+
   function shareText() {
     const ans = state.answers;
     const lines = [`${CFG.name} #${today} · ${scoreOf(ans)}/${TOTAL}`];
     puzzle.legs.forEach((leg, li) => {
-      lines.push(`${leg.cat.icon} ` + [0, 1, 2].map((s) => (ans[li * CFG.steps + s].ok ? '🟩' : '🟥')).join(''));
+      lines.push([0, 1, 2].map((s) => (ans[li * CFG.steps + s].ok ? SQ_OK : SQ_BAD)).join('') + ' ' + leg.cat.short);
     });
-    lines.push(`🔥 ${bestRunOf(ans)} · ⏱ ${secs(timeOf(ans))}s`);
+    lines.push(`Best run ${bestRunOf(ans)} · ${secs(timeOf(ans))}s`);
     const base = baseUrl();
     if (base) lines.push(`Beat my score: ${base}?vs=${encodeChallenge()}`);
     return lines.join('\n');
@@ -494,6 +499,12 @@
   function flash(id) { if (locked) return; const b = $(id); b.classList.add('pressed'); setTimeout(() => b.classList.remove('pressed'), 150); }
 
   // ---------- boot ----------
+  document.querySelectorAll('[data-icon]').forEach((el) => { el.innerHTML = I.ui(el.dataset.icon); });
+  document.querySelectorAll('[data-emblem]').forEach((el) => {
+    const [catId, name] = el.dataset.emblem.split('|');
+    const cat = window.HILO_CATEGORIES.find((c) => c.id === catId);
+    el.innerHTML = I.emblem({ n: name }, cat);
+  });
   $('puzzleNo').textContent = `Daily #${today}`;
   renderSoundBtn();
   if (state.done) renderResults();

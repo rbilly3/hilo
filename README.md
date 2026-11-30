@@ -18,6 +18,9 @@ Then open http://localhost:8642. Opening `index.html` directly also works, but c
 | `data.js` | Every category and item. **Append only once live** (see the note at the top of the file). |
 | `puzzle.js` | Daily seed, puzzle generation, number formatting. Settings live in `CONFIG` (name, launch date, timer, counts). |
 | `app.js` | Screens, timer, reveal, results, share, challenge links, stats. |
+| `icons.js` | Hand-drawn SVG icons and the generated emblem for every item. No emoji in this project (see `CLAUDE.md`). |
+| `emblems.html` | Preview of every item's emblem. Open it after adding items. |
+| `scripts/check-no-emoji.js` | Fails if any emoji sneaks in. Runs before every commit. |
 | `sound.js` | Synthesized sound effects (no audio files). |
 | `styles.css` | All styling. Mobile stacks the cards, desktop puts them side by side. |
 
@@ -26,6 +29,14 @@ Then open http://localhost:8642. Opening `index.html` directly also works, but c
 The puzzle number is the number of days since `CONFIG.launch`, using the player's local date. That number seeds
 a random generator that picks 5 of the 9 categories and builds a chain of 4 items in each one. Later categories in the day
 use closer pairs, so the puzzle gets harder as you go. Items that are too close to call fairly are never paired.
+
+## After cloning
+
+Turn on the no-emoji commit check:
+
+```bash
+git config core.hooksPath .githooks
+```
 
 ## Hosting
 

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Block commits that add emoji. See CLAUDE.md.
+node "$(git rev-parse --show-toplevel)/scripts/check-no-emoji.js" || exit 1

@@ -66,7 +66,10 @@
   }
 
   function buildPuzzle(n, categories) {
-    const cats = categories.map((c) => ({ ...c, items: c.items.map(([e, name, v]) => ({ e, n: name, v })) }));
+    const toItem = (it) => (typeof it[1] === 'number'
+      ? { n: it[0], v: it[1], mono: it[2] || null }
+      : { code: it[0], n: it[1], v: it[2], mono: it[3] || null });
+    const cats = categories.map((c) => ({ ...c, items: c.items.map(toItem) }));
     const rng = mulberry32(n * 7919 + 104729);
     const chosen = shuffle(cats.slice(), rng).slice(0, CONFIG.legs);
     const legs = chosen.map((cat, i) => ({ cat, chain: pickChain(cat, rng, i) }));
