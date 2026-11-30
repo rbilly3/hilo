@@ -1,4 +1,4 @@
 <!doctype html><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&display=swap">
 <style>body{background:#0a0c16;color:#eef1ff;font:12px Inter,sans-serif;padding:16px}h2{margin:18px 0 8px;display:flex;gap:8px;align-items:center}h2 svg{width:22px;height:22px}.g{display:flex;flex-wrap:wrap;gap:10px}.g div{width:74px;text-align:center}.g svg{width:56px;height:56px}</style>
-<div id="o"></div><script src="data.js"></script><script src="puzzle.js"></script><script src="icons.js"></script>
+<div id="o"></div><script src="data.js"></script><script src="puzzle.js"></script><script src="art.js"></script><script src="icons.js"></script>
 <script>let h='';for(const c of HILO_CATEGORIES){h+=`<h2 style="color:${c.color}">${HiloIcons.category(c.icon)}${c.name}</h2><div class="g">`;for(const it of c.items){const item=typeof it[1]==='number'?{n:it[0],v:it[1],mono:it[2]}:{code:it[0],n:it[1],v:it[2]};h+=`<div>${HiloIcons.emblem(item,c)}<br>${item.n}</div>`}h+='</div>'}o.innerHTML=h</script>

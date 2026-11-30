@@ -115,6 +115,77 @@
     }
   }
 
+  // ---------- item pictures ----------
+  // Silhouettes drawn by hand for landmarks no open icon set covers (24x24, filled).
+  const CUSTOM = {
+    arch: '<path d="M3 21.5C3 9 7 2.5 12 2.5S21 9 21 21.5h-2.6C18.4 11 15.6 5.4 12 5.4S5.6 11 5.6 21.5z"/><path d="M1.5 21.5h21v1H1.5z"/>',
+    shard: '<path d="M11.2 1.5 5 22.5h6.2zM12.8 3.5l6.2 19h-6.2z"/>',
+    cntower: '<path d="M11.4.8h1.2v5.4h-1.2z"/><path d="M8.6 6.2h6.8l-.9 3.2H9.5z"/><path d="M10.6 9.4h2.8l1.5 13.1H9.1z"/><path d="M7.5 22.5h9v1h-9z"/>',
+    petronas: '<path d="M3.5 22.5V9.5l1.4-2.2V4.7l.8-.9V1.2h.6v2.6l.8.9v2.6l1.4 2.2v13zM15.5 22.5V9.5l1.4-2.2V4.7l.8-.9V1.2h.6v2.6l.8.9v2.6l1.4 2.2v13z"/><path d="M8.5 11.6h7v1.4h-7z"/>',
+    chrysler: '<path d="M8.6 22.5V9.4h6.8v13.1z"/><path d="M9.4 9.4c0-2.6 1.1-4.3 2.6-5.6 1.5 1.3 2.6 3 2.6 5.6z"/><path d="M11.65 1h.7v3h-.7z"/><path d="M6 22.5v-8h2.6v8zM15.4 22.5v-8H18v8z"/>',
+    unity: '<circle cx="12" cy="3.4" r="1.9"/><path d="M9.4 6.1h5.2l1.3 8.4h-1.4l-.5 5H9.9l-.5-5H8.1z"/><path d="M7 19.6h10v2.9H7z"/>',
+    colosseum: '<path fill-rule="evenodd" d="M2 8.5C2 6 6.5 4 12 4s10 2 10 4.5v10.2C22 20.6 17.5 22 12 22S2 20.6 2 18.7zm2.6 2.3v2.4h1.8v-2.4a.9.9 0 0 0-1.8 0m4 .4v2.4h1.8v-2.4a.9.9 0 0 0-1.8 0m4 0v2.4h1.8v-2.4a.9.9 0 0 0-1.8 0m4-.4v2.4h1.8v-2.4a.9.9 0 0 0-1.8 0M4.6 16v2.3h1.8V16a.9.9 0 0 0-1.8 0m4 .3v2.4h1.8v-2.4a.9.9 0 0 0-1.8 0m4 0v2.4h1.8v-2.4a.9.9 0 0 0-1.8 0m4-.3v2.3h1.8V16a.9.9 0 0 0-1.8 0"/>',
+    bagel: '<path fill-rule="evenodd" d="M12 3.5c5.5 0 9.5 3.6 9.5 8.5s-4 8.5-9.5 8.5-9.5-3.6-9.5-8.5 4-8.5 9.5-8.5m0 6.2c-1.6 0-2.8 1-2.8 2.3s1.2 2.3 2.8 2.3 2.8-1 2.8-2.3-1.2-2.3-2.8-2.3"/><g fill="rgba(0,0,0,0.28)"><ellipse cx="7" cy="9" rx=".9" ry=".5"/><ellipse cx="12" cy="6.4" rx=".9" ry=".5"/><ellipse cx="16.8" cy="8.6" rx=".9" ry=".5"/><ellipse cx="17.4" cy="14.8" rx=".9" ry=".5"/><ellipse cx="7.2" cy="15.2" rx=".9" ry=".5"/><ellipse cx="12.2" cy="17.6" rx=".9" ry=".5"/></g>',
+    shanghai: '<path d="M8.6 22.5c0-7.6 1.4-14.2 4.4-20.5l2.2.9c-1.6 5.7-.6 12.5.2 19.6z"/><path d="M6.5 22.5h11v1h-11z"/>',
+  };
+
+  const ART = root.HILO_ART || { flags: {}, icons: {}, items: {}, flagGlyph: {} };
+
+  // Ids inside a flag must be unique on the page, since two flags can be on screen at once.
+  const scope = (body, id) => body
+    .replace(/id="([^"]+)"/g, (m, a) => `id="${id}-${a}"`)
+    .replace(/url\(#([^)]+)\)/g, (m, a) => `url(#${id}-${a})`)
+    .replace(/href="#([^"]+)"/g, (m, a) => `href="#${id}-${a}"`);
+
+  const flagLayer = (code, id) => {
+    const f = ART.flags[code];
+    return f ? `<svg width="100" height="100" viewBox="0 0 ${f[0]} ${f[1]}" preserveAspectRatio="xMidYMid slice">${scope(f[2], id)}</svg>` : '';
+  };
+
+  // White silhouette centered on the badge.
+  function iconLayer(ref, box) {
+    let vb, body;
+    if (ref.startsWith('custom:')) { vb = [24, 24]; body = CUSTOM[ref.slice(7)]; }
+    else { const ic = ART.icons[ref]; if (ic) { vb = [ic[0], ic[1]]; body = ic[2]; } }
+    if (!body) return '';
+    const [x, y, w] = box;
+    return `<svg x="${x}" y="${y}" width="${w}" height="${w}" viewBox="0 0 ${vb[0]} ${vb[1]}" color="#fff" fill="#fff" style="color:#fff">${body}</svg>`;
+  }
+
+  // Mountains: each one's own profile over its country's flag (base line y=96 on a 100 grid).
+  const PEAKS = {
+    pyramid: 'M8 96 50 30l42 66z',
+    hook: 'M10 96 40 48l6-14 6-8 4 10-2 6 34 54z',
+    cone: 'M0 96 37 44h26l37 52z',
+    crater: 'M2 96 34 48l9 7 7-6 7 5 9-6 30 48z',
+    flatvolcano: 'M0 96 30 54h40l30 42z',
+    shield: 'M0 96c18-24 33-34 50-34s32 10 50 34z',
+    dome: 'M2 96c12-30 30-46 48-46s36 16 48 46z',
+    hill: 'M0 96c16-22 32-30 50-30s34 8 50 30z',
+    ridge: 'M0 96 24 58l10 9 18-36 12 22 10-10 26 53z',
+    double: 'M2 96 32 50l10 7 16-12 40 51z',
+    massif: 'M0 96 20 66l14-10 18-18 16 14 12 8 20 36z',
+    spire: 'M10 96 36 58l8-24 6 16 6-12 34 58z',
+    rocky: 'M2 96 20 66l8 5 12-20 8 6 10-12 10 14 10-4 18 41z',
+    table: 'M0 96 16 58h68l16 38z',
+  };
+  const SNOW = { cone: 'M37 44h26l8 11-7-2-5 5-6-5-6 5-5-5-7 2z', flatvolcano: 'M30 54h40l6 8-8-2-6 4-6-4-6 4-6-4-8 2z', pyramid: 'm50 30 11 17-6-2-5 5-5-5-6 2z', hook: 'm52 26 4 10-2 6-5-3-5 4 2-9z' };
+
+  function peakLayer(shape) {
+    const d = PEAKS[shape] || PEAKS.pyramid;
+    const snow = SNOW[shape] ? `<path d="${SNOW[shape]}" fill="rgba(10,14,30,0.18)"/>` : '';
+    return `<path d="${d}" fill="#fff"/>${snow}`;
+  }
+
+  // Rivers: a winding course generated from the river's name, so each river has its own shape.
+  function riverLayer(h) {
+    const r = (k, lo, hi) => lo + (((h >>> k) & 255) / 255) * (hi - lo);
+    const x0 = r(0, 22, 78), x3 = r(8, 22, 78);
+    const c1x = r(16, 0, 100), c2x = r(24, 0, 100), c1y = r(3, 45, 62), c2y = r(11, 70, 88);
+    const d = `M${x0.toFixed(1)} 34 C${c1x.toFixed(1)} ${c1y.toFixed(1)} ${c2x.toFixed(1)} ${c2y.toFixed(1)} ${x3.toFixed(1)} 104`;
+    return `<path d="${d}" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round"/><path d="${d}" fill="none" stroke="rgba(120,200,255,0.55)" stroke-width="4" stroke-linecap="round"/>`;
+  }
+
   let uid = 0;
   function emblem(item, cat, size) {
     const h = hash(cat.id + ':' + item.n);
@@ -125,22 +196,47 @@
     const c2 = hsl(ch + shift - 14, cs - 8, cl - 24 + light);
     const shape = SHAPES[h % SHAPES.length];
     const id = `em${h.toString(36)}${uid++}`;
-    const mono = item.code || monogram(item);
-    const fs = mono.length >= 3 ? 30 : 40;
     const s = size ? ` width="${size}" height="${size}"` : '';
+
+    const key = `${cat.id}:${item.n}`;
+    const glyphSpec = ART.flagGlyph[cat.id] && ART.flagGlyph[cat.id][item.n];
+    const [glyphCountry, peakShape] = glyphSpec ? glyphSpec.split(':') : [];
+    const flagCode = item.code ? item.code.toLowerCase() : glyphCountry;
+    const iconRef = ART.items[key];
+
+    let fill, top = '';
+    if (flagCode && ART.flags[flagCode]) {
+      fill = flagLayer(flagCode, id);
+      if (glyphCountry) {
+        const glyph = cat.id === 'river' ? riverLayer(h) : peakLayer(peakShape);
+        fill += `<rect y="22" width="100" height="78" fill="url(#${id}s)"/><g filter="url(#${id}d)">${glyph}</g>`;
+      }
+    } else {
+      fill = `<rect width="100" height="100" fill="url(#${id}g)"/>${pattern((h >> 9) % 6, h >> 13)}`;
+      const art = iconRef && iconLayer(iconRef, [21, 21, 58]);
+      if (art) {
+        top = `<g filter="url(#${id}d)">${art}</g>`;
+      } else {
+        const mono = item.code || monogram(item);
+        const fs = mono.length >= 3 ? 30 : 40;
+        const t = (fill2, dy) => `<text x="50" y="51.5" text-anchor="middle" dominant-baseline="central" font-family="Space Grotesk, Inter, sans-serif" font-weight="700" font-size="${fs}" letter-spacing="-1" fill="${fill2}"${dy ? ` transform="translate(0 ${dy})"` : ''}>${mono}</text>`;
+        top = t('rgba(0,0,0,0.22)', 2) + t('#fff', 0);
+      }
+    }
+
     return `<svg class="emblem" viewBox="0 0 100 100"${s} aria-hidden="true">
       <defs>
         <linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>
+        <linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(6,8,20,0)"/><stop offset="1" stop-color="rgba(6,8,20,0.72)"/></linearGradient>
+        <filter id="${id}d" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2.5" stdDeviation="2.5" flood-color="#000" flood-opacity="0.3"/></filter>
         <clipPath id="${id}c">${shape}</clipPath>
       </defs>
       <g clip-path="url(#${id}c)">
-        <rect width="100" height="100" fill="url(#${id}g)"/>
-        ${pattern((h >> 9) % 6, h >> 13)}
-        <rect width="100" height="50" fill="rgba(255,255,255,0.06)"/>
+        ${fill}
+        <rect width="100" height="46" fill="rgba(255,255,255,0.08)"/>
       </g>
-      <g fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="2">${shape}</g>
-      <text x="50" y="51.5" text-anchor="middle" dominant-baseline="central" font-family="Space Grotesk, Inter, sans-serif" font-weight="700" font-size="${fs}" letter-spacing="-1" fill="rgba(0,0,0,0.22)" transform="translate(0 2)">${mono}</text>
-      <text x="50" y="51.5" text-anchor="middle" dominant-baseline="central" font-family="Space Grotesk, Inter, sans-serif" font-weight="700" font-size="${fs}" letter-spacing="-1" fill="#fff">${mono}</text>
+      <g fill="none" stroke="rgba(255,255,255,0.32)" stroke-width="2">${shape}</g>
+      ${top}
     </svg>`;
   }
 
