@@ -7,5 +7,5 @@
 - `scripts/check-no-emoji.js` enforces this and runs as a pre-commit hook (`git config core.hooksPath .githooks`). Run it after any edit.
 
 ## Data
-- `data.js` is append-only once live: never reorder, remove or re-value items, or the daily puzzles change for everyone. Adding a monogram override (an extra last string on an item) is safe.
+- `data.js` is append-only once live: never reorder, remove or re-value items, or the daily puzzles change for everyone. The one exception so far was a launch-day restructure the owner asked for (data version 2). If the owner asks for another, bump `dataVersion` in `puzzle.js` so that day's saved progress resets instead of mismatching.
 - After adding items, open `emblems.html` to review how the new emblems look.

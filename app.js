@@ -31,7 +31,8 @@
   const today = devPuzzle || P.puzzleNumber();
   const puzzle = P.buildPuzzle(today, window.HILO_CATEGORIES);
   let state = store.get('state', null);
-  if (!state || state.puzzle !== today) state = { puzzle: today, answers: [], current: null, done: false };
+  // A data restructure (dataVersion) restarts the day so saved answers always match the puzzle shown.
+  if (!state || state.puzzle !== today || (state.v || 1) !== CFG.dataVersion) state = { puzzle: today, v: CFG.dataVersion, answers: [], current: null, done: false };
   const save = () => store.set('state', state);
 
   const challenge = parseChallenge();

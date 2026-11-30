@@ -8,6 +8,7 @@
     legs: 5,                // categories per day
     steps: 3,               // guesses per category
     roundMs: 10000,         // time per guess
+    dataVersion: 2,         // bump only if data.js is restructured; resets that day's progress
   };
   CONFIG.total = CONFIG.legs * CONFIG.steps;
 
@@ -93,14 +94,28 @@
     km2: (v) => { const sq = v * 0.386102; return nf(sq, sq < 10 ? 2 : 0) + ' sq mi'; },
     kmh: (v) => smart(v * 0.621371) + ' mph',
     // Animal weights are averages, so big conversions are rounded to 3 significant figures (309,000 lb, not 308,647).
-    kg: (v) => { const lb = v * 2.20462; return lb < 1 ? nf(lb * 16, lb * 16 < 1 ? 2 : 1) + ' oz' : nf(lb >= 1000 ? Number(lb.toPrecision(3)) : lb, lb < 10 ? 1 : 0) + ' lb'; },
+    kg: (v) => {
+      const lb = v * 2.20462;
+      if (lb < 1) return nf(lb * 16, lb * 16 < 1 ? 2 : 1) + ' oz';
+      if (lb >= 1e9) return nf(lb / 1e9, 1) + ' billion lb';
+      if (lb >= 1e6) return nf(lb / 1e6, lb < 1e7 ? 2 : 1) + ' million lb';
+      return nf(lb >= 1000 ? Number(lb.toPrecision(3)) : lb, lb < 10 ? 1 : 0) + ' lb';
+    },
+    // One decimal under 100 F where it matters (body 98.6 F); whole degrees above. "+ 0" avoids "-0".
+    c: (v) => { const f = v * 9 / 5 + 32; return nf((Math.abs(f) < 100 ? Math.round(f * 10) / 10 : Math.round(f)) + 0, 1) + ' \u00b0F'; },
   };
   const METRIC = {
     m: (v) => nf(v, v < 10 ? 1 : 0) + ' m',
     km: (v) => nf(v, 0) + ' km',
     km2: (v) => nf(v, v < 10 ? 2 : 0) + ' km²',
     kmh: (v) => smart(v) + ' km/h',
-    kg: (v) => (v < 1 ? nf(v * 1000, v * 1000 < 10 ? 1 : 0) + ' g' : nf(v, v < 10 ? 1 : 0) + ' kg'),
+    kg: (v) => {
+      if (v < 1) return nf(v * 1000, v * 1000 < 10 ? 1 : 0) + ' g';
+      if (v >= 1e9) return nf(v / 1e9, 1) + ' billion kg';
+      if (v >= 1e6) return nf(v / 1e6, v < 1e7 ? 2 : 1) + ' million kg';
+      return nf(v, v < 10 ? 1 : 0) + ' kg';
+    },
+    c: (v) => nf(Math.round(v) + 0, 0) + ' \u00b0C',
   };
 
   function formatValue(cat, v) {
@@ -123,7 +138,7 @@
 
   function formatSub(cat, v, nowYear) {
     switch (cat.unit) {
-      case 'm': case 'km': case 'km2': case 'kmh': case 'kg': return METRIC[cat.unit](v);
+      case 'm': case 'km': case 'km2': case 'kmh': case 'kg': case 'c': return METRIC[cat.unit](v);
       case 'year': {
         const ago = (nowYear || new Date().getFullYear()) - Math.round(v);
         return ago <= 0 ? 'this year' : `${nf(ago, 0)} year${ago === 1 ? '' : 's'} ago`;
