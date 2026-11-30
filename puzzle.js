@@ -86,6 +86,23 @@
   const nf = (v, d) => v.toLocaleString('en-US', { maximumFractionDigits: d });
   const smart = (v) => { const a = Math.abs(v); return nf(v, a < 1 ? 2 : a < 10 ? 1 : 0); };
 
+  // Data is stored in metric. U.S. units are shown first, metric underneath.
+  const US = {
+    m: (v) => { const ft = v * 3.28084; return nf(ft, ft < 10 ? 1 : 0) + ' ft'; },
+    km: (v) => nf(v * 0.621371, 0) + ' mi',
+    km2: (v) => { const sq = v * 0.386102; return nf(sq, sq < 10 ? 2 : 0) + ' sq mi'; },
+    kmh: (v) => smart(v * 0.621371) + ' mph',
+    // Animal weights are averages, so big conversions are rounded to 3 significant figures (309,000 lb, not 308,647).
+    kg: (v) => { const lb = v * 2.20462; return lb < 1 ? nf(lb * 16, lb * 16 < 1 ? 2 : 1) + ' oz' : nf(lb >= 1000 ? Number(lb.toPrecision(3)) : lb, lb < 10 ? 1 : 0) + ' lb'; },
+  };
+  const METRIC = {
+    m: (v) => nf(v, v < 10 ? 1 : 0) + ' m',
+    km: (v) => nf(v, 0) + ' km',
+    km2: (v) => nf(v, v < 10 ? 2 : 0) + ' km²',
+    kmh: (v) => smart(v) + ' km/h',
+    kg: (v) => (v < 1 ? nf(v * 1000, v * 1000 < 10 ? 1 : 0) + ' g' : nf(v, v < 10 ? 1 : 0) + ' kg'),
+  };
+
   function formatValue(cat, v) {
     switch (cat.unit) {
       case 'people':
@@ -97,22 +114,16 @@
         return y < 0 ? `${-y} BC` : y < 1000 ? `AD ${y}` : String(y);
       }
       case 'kcal': return nf(Math.round(v), 0) + ' cal';
-      case 'kg': return v < 1 ? nf(v * 1000, 0) + ' g' : nf(v, v < 10 ? 1 : 0) + ' kg';
-      case 'm': return nf(v, v < 10 ? 1 : 0) + ' m';
-      case 'km': return nf(v, 0) + ' km';
-      case 'km2': return nf(v, v < 10 ? 2 : 0) + ' km²';
-      case 'kmh': return smart(v) + ' km/h';
-      default: return smart(v);
+      default: {
+        const u = US[cat.unit];
+        return u ? u(v) : smart(v);
+      }
     }
   }
 
   function formatSub(cat, v, nowYear) {
     switch (cat.unit) {
-      case 'm': return nf(v * 3.28084, 0) + ' ft';
-      case 'km': return nf(v * 0.621371, 0) + ' mi';
-      case 'km2': return nf(v * 0.386102, v < 10 ? 2 : 0) + ' sq mi';
-      case 'kmh': return smart(v * 0.621371) + ' mph';
-      case 'kg': return v < 1 ? nf(v * 35.274, 2) + ' oz' : nf(v * 2.20462, v < 10 ? 1 : 0) + ' lb';
+      case 'm': case 'km': case 'km2': case 'kmh': case 'kg': return METRIC[cat.unit](v);
       case 'year': {
         const ago = (nowYear || new Date().getFullYear()) - Math.round(v);
         return ago <= 0 ? 'this year' : `${nf(ago, 0)} year${ago === 1 ? '' : 's'} ago`;
